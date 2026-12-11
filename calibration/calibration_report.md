@@ -15,6 +15,8 @@ Quality control:
 
 ### two-type model (objective 0.0138)
 
+Convective cell intensities: Weibull, fitted shape.
+
 | component | parameter | value | 90% bootstrap CI |
 |---|---|---:|---|
 | convective | lam | 0.007135 | 0.002273 - 0.01096 |
@@ -32,6 +34,8 @@ Quality control:
 Share of seasonal rainfall: convective 37% (90% CI 31%-47%), frontal 63% (90% CI 53%-69%)
 
 ### one-type model (objective 0.4294)
+
+Convective cell intensities: exponential.
 
 | component | parameter | value | 90% bootstrap CI |
 |---|---|---:|---|
@@ -74,25 +78,28 @@ Validation, seasonal maxima (not fitted):
 
 ## Winter (21 season-years)
 
-### two-type model (objective 0.0035)
+### two-type model (objective 0.0041)
+
+Convective cell intensities: exponential (k = 1). Note: free Weibull shape reached its bound (k = 1.50, objective 0.0035); tail not identified, refitted with exponential cell intensities (k = 1), objective 0.0041.
 
 | component | parameter | value | 90% bootstrap CI |
 |---|---|---:|---|
-| convective | lam | 0.002843 | 0.001959 - 0.00719 |
-| convective | beta | 0.116 | 0.04328 - 0.2646 |
-| convective | mu_c | 8.624 | 3.835 - 29.9 |
+| convective | lam | 0.003613 | 0.002223 - 0.007109 |
+| convective | beta | 0.1063 | 0.04167 - 0.2588 |
+| convective | mu_c | 12.36 | 4.865 - 23.12 |
 | convective | eta | 6 | 6 - 6 |
-| convective | mu_x | 4.774 | 2.067 - 5.132 |
-| convective | x_shape | 1.5 | 0.8344 - 1.5 |
-| frontal | lam | 0.007467 | 0.004814 - 0.02063 |
-| frontal | beta | 0.01 | 0.01 - 0.01426 |
-| frontal | mu_c | 6.203 | 1.508 - 12.23 |
-| frontal | eta | 0.4515 | 0.3958 - 0.5925 |
-| frontal | mu_x | 0.58 | 0.5235 - 0.6748 |
+| convective | mu_x | 3.021 | 2.292 - 3.507 |
+| frontal | lam | 0.007234 | 0.004722 - 0.03058 |
+| frontal | beta | 0.01 | 0.01 - 0.03905 |
+| frontal | mu_c | 5.834 | 1.114 - 11.97 |
+| frontal | eta | 0.4516 | 0.3911 - 0.5856 |
+| frontal | mu_x | 0.6102 | 0.5461 - 0.6397 |
 
-Share of seasonal rainfall: convective 25% (90% CI 22%-37%), frontal 75% (90% CI 63%-78%)
+Share of seasonal rainfall: convective 28% (90% CI 25%-36%), frontal 72% (90% CI 64%-75%)
 
 ### one-type model (objective 0.1510)
+
+Convective cell intensities: exponential.
 
 | component | parameter | value | 90% bootstrap CI |
 |---|---|---:|---|
@@ -106,30 +113,30 @@ Model statistics are shown as a 0.2 mm tipping-bucket gauge would record them (e
 
 | statistic | observed | bootstrap SE | two-type | one-type | gauge bias (two-type) |
 |---|---:|---:|---:|---:|---:|
-| mean 24h | 1.829 | 0.085 | 1.896 | 1.9 | -0.0006 |
-| var 0.25h | 0.01111 | 0.00063 | 0.01095 | 0.00877 | +0.0007 |
-| var 1h | 0.1091 | 0.0065 | 0.1082 | 0.1095 | +0.0009 |
+| mean 24h | 1.829 | 0.085 | 1.908 | 1.9 | -0.0006 |
+| var 0.25h | 0.01111 | 0.00063 | 0.01093 | 0.00877 | +0.0007 |
+| var 1h | 0.1091 | 0.0065 | 0.1083 | 0.1095 | +0.0010 |
 | var 3h | 0.6303 | 0.039 | 0.6281 | 0.6663 | +0.0016 |
-| var 6h | 1.758 | 0.11 | 1.777 | 1.797 | +0.0025 |
-| var 12h | 4.562 | 0.3 | 4.599 | 4.516 | +0.0031 |
-| var 24h | 11.15 | 0.7 | 11.13 | 11.02 | +0.0041 |
-| acov1 0.25h | 0.006337 | 0.00038 | 0.006444 | 0.006864 | -0.0003 |
-| acov1 1h | 0.05817 | 0.0036 | 0.05743 | 0.06743 | -0.0003 |
-| acov1 3h | 0.2604 | 0.018 | 0.26 | 0.2322 | -0.0006 |
-| acov1 6h | 0.534 | 0.038 | 0.5234 | 0.4598 | -0.0007 |
-| acov1 12h | 0.953 | 0.083 | 0.9671 | 0.9946 | -0.0012 |
-| acov1 24h | 1.942 | 0.22 | 1.93 | 1.924 | -0.0003 |
-| pdry 0.25h | 0.944 | 0.0024 | 0.9385 | 0.94 | +0.0510 |
-| pdry 1h | 0.8854 | 0.0045 | 0.8862 | 0.8918 | +0.0376 |
-| pdry 3h | 0.7989 | 0.0071 | 0.8078 | 0.8082 | +0.0432 |
-| pdry 6h | 0.7087 | 0.009 | 0.7192 | 0.7176 | +0.0510 |
-| pdry 12h | 0.5815 | 0.011 | 0.5872 | 0.5964 | +0.0566 |
-| pdry 24h | 0.4191 | 0.014 | 0.4189 | 0.4507 | +0.0536 |
-| skew 1h | 8 | 0.34 | 8.056 | 6.851 | -0.0654 |
-| skew 24h | 3.203 | 0.24 | 3.201 | 3.035 | -0.0030 |
+| var 6h | 1.758 | 0.11 | 1.775 | 1.797 | +0.0017 |
+| var 12h | 4.562 | 0.3 | 4.595 | 4.516 | +0.0014 |
+| var 24h | 11.15 | 0.7 | 11.13 | 11.02 | -0.0007 |
+| acov1 0.25h | 0.006337 | 0.00038 | 0.006458 | 0.006864 | -0.0003 |
+| acov1 1h | 0.05817 | 0.0036 | 0.05734 | 0.06743 | -0.0004 |
+| acov1 3h | 0.2604 | 0.018 | 0.2596 | 0.2322 | -0.0006 |
+| acov1 6h | 0.534 | 0.038 | 0.5227 | 0.4598 | -0.0009 |
+| acov1 12h | 0.953 | 0.083 | 0.9688 | 0.9946 | -0.0025 |
+| acov1 24h | 1.942 | 0.22 | 1.928 | 1.924 | -0.0000 |
+| pdry 0.25h | 0.944 | 0.0024 | 0.9393 | 0.94 | +0.0496 |
+| pdry 1h | 0.8854 | 0.0045 | 0.8857 | 0.8918 | +0.0399 |
+| pdry 3h | 0.7989 | 0.0071 | 0.8049 | 0.8082 | +0.0461 |
+| pdry 6h | 0.7087 | 0.009 | 0.7157 | 0.7176 | +0.0519 |
+| pdry 12h | 0.5815 | 0.011 | 0.5864 | 0.5964 | +0.0562 |
+| pdry 24h | 0.4191 | 0.014 | 0.4202 | 0.4507 | +0.0519 |
+| skew 1h | 8 | 0.34 | 8.051 | 6.851 | -0.0788 |
+| skew 24h | 3.203 | 0.24 | 3.228 | 3.035 | -0.0013 |
 
 Validation, seasonal maxima (not fitted):
 
-* one-type: observed maxima inside the 90% band: 1h 16%, 6h 100%, 24h 100%; median simulated/observed: 1h 0.83, 6h 0.98, 24h 1.02
-* two-type: observed maxima inside the 90% band: 1h 100%, 6h 100%, 24h 100%; median simulated/observed: 1h 1.00, 6h 0.95, 24h 1.06
+* one-type: observed maxima inside the 90% band: 1h 16%, 6h 100%, 24h 100%; median simulated/observed: 1h 0.83, 6h 1.00, 24h 1.04
+* two-type: observed maxima inside the 90% band: 1h 100%, 6h 100%, 24h 100%; median simulated/observed: 1h 1.00, 6h 0.97, 24h 1.05
 

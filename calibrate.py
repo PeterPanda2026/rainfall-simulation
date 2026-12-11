@@ -226,6 +226,15 @@ BOUNDS_1 = np.log([[1e-4, 0.3], [0.01, 5.0], [1.0, 100.0], [0.05, 6.0], [0.05, 6
 # + log Weibull shape k of the convective cell intensity (k = 1: exponential; k < 1:
 #   heavier tail).  The frontal type keeps exponential intensities.
 BOUNDS_2 = np.vstack([BOUNDS_1, BOUNDS_1, np.log([[0.25, 1.5]])])
+# "two_exp": the same two-type model with the shape fixed at k = 1 (exponential).
+# Used when the free shape lands on a bound, i.e. the data do not identify the tail
+# (see run()).
+BOUNDS_2EXP = BOUNDS_2[:10]
+SHAPE_INDEX = 10
+
+
+def _bounds(kind):
+    return {"one": BOUNDS_1, "two": BOUNDS_2, "two_exp": BOUNDS_2EXP}[kind]
 NAMES = ["lam", "beta", "mu_c", "eta", "mu_x"]
 ORDER_PENALTY = 10.0
 
@@ -243,7 +252,7 @@ def build_model(p, kind):
     if kind == "one":
         return _nsrp(*np.exp(q))
     frontal = _nsrp(*np.exp(q[:5]))
-    conv = _nsrp(*np.exp(q[5:10]), shape=np.exp(q[10]))
+    conv = _nsrp(*np.exp(q[5:10]), shape=np.exp(q[10]) if kind == "two" else None)
     return SuperposedNSRP({"convective": conv, "frontal": frontal})
 
 
@@ -258,7 +267,7 @@ def residuals(p, kind, S_obs):
         T = model_stats(build_model(p, kind))
     r = T / S_obs - 1.0
     r = np.where(np.isfinite(r), r, 1e3)
-    if kind == "two":
+    if kind != "one":
         r = np.concatenate([r, ORDER_PENALTY * _order_violation(p)])
     return r
 
@@ -268,7 +277,7 @@ def objective(p, kind, S_obs):
 
 
 def fit(S_obs, kind, seed=0, x0=None, global_search=True, de_x0=None, maxiter=300):
-    bounds = BOUNDS_1 if kind == "one" else BOUNDS_2
+    bounds = _bounds(kind)
     lo, hi = bounds[:, 0], bounds[:, 1]
     if global_search:
         de = optimize.differential_evolution(objective, bounds, args=(kind, S_obs), seed=seed,
@@ -383,8 +392,25 @@ def run(n_boot=100, n_ens=200, seed=1):
             # two global searches + iterative tipping-bucket bias correction
             p, f, bias = fit_with_gauge_correction(S_obs, kind, season, seed=seed,
                                                    warm=_warm_start(season, kind))
-            m = build_model(p, kind)
+            label = kind
             print(f"  {kind}-type fit: objective {f:.4f} ({time.time()-t0:.0f} s)")
+            shape_note = None
+            if kind == "two":
+                lo_k, hi_k = BOUNDS_2[SHAPE_INDEX]
+                k_fit = float(np.exp(p[SHAPE_INDEX]))
+                if min(p[SHAPE_INDEX] - lo_k, hi_k - p[SHAPE_INDEX]) < 0.01:
+                    # Shape on a bound: the fit only drifts towards it because k trades
+                    # off against the other parameters (objective change far below the
+                    # sampling noise), so the tail is not identified.  Use k = 1.
+                    f_free = f
+                    kind = "two_exp"
+                    p, f, bias = fit_with_gauge_correction(S_obs, kind, season, seed=seed,
+                                                           warm=p[:SHAPE_INDEX], n_iter=4)
+                    shape_note = (f"free Weibull shape reached its bound (k = {k_fit:.2f}, objective "
+                                  f"{f_free:.4f}); tail not identified, refitted with exponential "
+                                  f"cell intensities (k = 1), objective {f:.4f}")
+                    print("  " + shape_note)
+            m = build_model(p, kind)
             # parameter uncertainty: refit every bootstrap sample from the best fit
             # (gauge bias held at its converged value)
             t0 = time.time()
@@ -398,28 +424,31 @@ def run(n_boot=100, n_ens=200, seed=1):
                 P_boot.append(pb); F_boot.append(fb)
             P_boot = np.array(P_boot)
             print(f"  {kind}-type bootstrap: {n_boot} refits in {time.time()-t0:.0f} s")
-            fits[kind] = dict(p=p, f=f, model=m, P_boot=P_boot, bias=bias)
+            fits[label] = dict(p=p, f=f, model=m, P_boot=P_boot, bias=bias, kind=kind)
             par = describe(m)
             boot_pars = [describe(build_model(pb, kind)) for pb in P_boot]
             ci = {c: {n: [float(np.percentile([bp[c][n] for bp in boot_pars], q)) for q in (5, 95)]
                       for n, v in par[c].items() if not isinstance(v, str)} for c in par}
             T = model_stats(m)
-            bnd = BOUNDS_1 if kind == "one" else BOUNDS_2
+            bnd = _bounds(kind)
             at_bound = [i for i in range(p.size) if min(p[i] - bnd[i, 0], bnd[i, 1] - p[i]) < 0.01]
             if at_bound:
                 print(f"  WARNING: {kind}-type internal parameters {at_bound} at a search bound")
-            res[f"{kind}_type"] = {
+            res[f"{label}_type"] = {
                 "objective": f, "parameters": par, "parameters_90ci": ci,
+                "convective_intensity": ("exponential (k = 1)" if kind == "two_exp" else
+                                         "Weibull, fitted shape" if kind == "two" else "exponential"),
+                "shape_selection_note": shape_note,
                 "internal_params_at_bound": at_bound,
                 "fitted_stats": dict(zip(STAT_NAMES, T.tolist())),
                 "gauge_bias": dict(zip(STAT_NAMES, bias.tolist())),
                 "fitted_stats_as_recorded": dict(zip(STAT_NAMES, (T + bias).tolist())),
                 "rain_share": ({k: float(c.mean(24) / m.mean(24)) for k, c in m.components.items()}
-                               if kind == "two" else {"single": 1.0}),
+                               if kind != "one" else {"single": 1.0}),
                 "rain_share_90ci": ({k: [float(np.percentile(
                     [build_model(pb, kind).components[k].mean(24) / build_model(pb, kind).mean(24)
                      for pb in P_boot], q)) for q in (5, 95)] for k in ("convective", "frontal")}
-                    if kind == "two" else None),
+                    if kind != "one" else None),
             }
         # ---- validation on seasonal maxima (not used in fitting)
         obs_max = []
@@ -434,7 +463,7 @@ def run(n_boot=100, n_ens=200, seed=1):
         for kind in ("one", "two"):
             sims = np.empty((n_ens, n_obs, 3))
             for k in range(n_ens):
-                mk = build_model(fits[kind]["P_boot"][k % n_boot], kind)
+                mk = build_model(fits[kind]["P_boot"][k % n_boot], fits[kind]["kind"])
                 mx = [seasonal_maxima(tipping_bucket(mk.simulate(Tseason, DT, rng))) for _ in range(n_obs)]
                 sims[k] = np.sort(np.array(mx), axis=0)
             lo, med, hi = (np.percentile(sims, q, axis=0) for q in (5, 50, 95))
@@ -507,6 +536,8 @@ def _write_markdown(rep):
         for kind in ("two", "one"):
             k = r[f"{kind}_type"]
             L += [f"### {kind}-type model (objective {k['objective']:.4f})", "",
+                  f"Convective cell intensities: {k.get('convective_intensity', 'exponential')}."
+                  + (f" Note: {k['shape_selection_note']}." if k.get("shape_selection_note") else ""), "",
                   "| component | parameter | value | 90% bootstrap CI |", "|---|---|---:|---|"]
             for comp, pars in k["parameters"].items():
                 for n, val in pars.items():
