@@ -1,0 +1,12 @@
+# downloaded gauge data: public Environment Agency open data, fetched with
+#   python fetch_ea_rainfall.py   (see README)
+data/
+
+# Python / run artefacts
+__pycache__/
+*.pyc
+*.log
+
+# local tool settings
+.claude/
+.env
