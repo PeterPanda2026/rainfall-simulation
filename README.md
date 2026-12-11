@@ -69,10 +69,11 @@ Field types can be added together, for example a frontal band with embedded conv
 
 ### What is fitted
 * **Seasons:** summer (May–Oct) and winter (Nov–Apr), the FEH/ReFH seasonal definition, each fitted separately.
-* **Statistics:** 19 per season. The mean, plus variance, lag-1 autocovariance and proportion dry at 0.25, 1, 3, 6, 12 and 24 h.
+* **Statistics:** 21 per season. The 24-h mean; variance, lag-1 autocovariance and proportion dry at 0.25, 1, 3, 6, 12 and 24 h; and skewness at 1 h and 24 h. Skewness is what carries information about the tail.
 * **Method:** generalised method of moments (J. Hydrol. 175, 1996). The objective is Σ(model/observed − 1)². The search uses two differential-evolution runs followed by least-squares polishing.
 * **Tipping-bucket correction:** a 0.2 mm bucket records drizzle as dry, which raises the observed dry proportion by +0.016 to +0.052. This is 2–9 times the sampling standard error. Model statistics are therefore compared as the gauge would record them. The bias is estimated by simulating the model through a virtual tipping bucket and is iterated to convergence.
-* **Structural benchmark:** a one-type NSRP (5 parameters) is fitted alongside the two-type model.
+* **Structural benchmark:** a one-type NSRP (5 parameters, exponential intensities) is fitted alongside the two-type model.
+* **Convective cell intensities:** Weibull with a fitted shape k, constrained to 0.25 ≤ k ≤ 1.5; k = 1 is exponential and k < 1 gives a heavier tail. If the fitted k lands on a bound, the data do not identify the tail, and the season is refitted with exponential intensities (k = 1). Frontal intensities are exponential.
 * **Physical constraints (modelling assumptions):**
   * Mean cell duration ≥ 10 min (η ≤ 6 h⁻¹). The data are at 15-min resolution, and unconstrained fits ran to unphysical 25-second cells.
   * Cells of one storm spread over ≤ ~100 h (β ≥ 0.01 h⁻¹). Without this the frontal type became a weeks-long "wet season".
@@ -80,107 +81,50 @@ Field types can be added together, for example a frontal band with embedded conv
 
 ### Calibrated parameters (Cosford, two-type model; 90% bootstrap intervals in `calibration/calibration_report.md`)
 
-| | | λ storms h⁻¹ | 1/β cell spread (h) | μc cells/storm | 1/η cell duration | μx intensity (mm/h) | share of rain |
-|---|---|---:|---:|---:|---:|---:|---:|
-| summer | convective | 0.0201 | 4.5 | 6.3 | 10 min (at bound) | 3.36 | 83% (80–87%) |
-| summer | frontal | 0.00027 | 100 (at bound) | 6.4 | 2.4 h | 3.36 | 17% (13–20%) |
-| winter | convective | 0.0207 | 4.2 | 7.2 | 10 min (at bound) | 1.71 | 56% (50–69%) |
-| winter | frontal | 0.0031 | 47 | 5.1 | 2.4 h | 0.91 | 44% (31–50%) |
+| | | λ storms h⁻¹ | 1/β cell spread (h) | μc cells/storm | 1/η cell duration | μx mean intensity (mm/h) | Weibull shape k | share of rain |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| summer | convective | 0.0071 | 7.1 | 8.3 | 10 min (at bound) | 3.35 | 0.59 (0.48–1.41) | 37% (31%–47%) |
+| summer | frontal | 0.0045 | 100 (at bound) | 4.9 | 2.5 h | 1.02 | 1 | 63% (53%–69%) |
+| winter | convective | 0.0036 | 9.4 | 12.4 | 10 min (at bound) | 3.02 | 1 (not identified) | 28% (25%–36%) |
+| winter | frontal | 0.0072 | 100 (at bound) | 5.8 | 2.2 h | 0.61 | 1 | 72% (64%–75%) |
 
-Parameters marked *at bound* are set by the physical constraints, not by the data. In summer the frontal intensity equals the convective one because the ordering constraint (convective ≥ frontal) is binding. Load them with `uk_storms.load_calibrated_season_model("summer")`. They replace the illustrative presets (`uk_season_model`).
+Parameters marked *at bound* are set by the physical constraints, not by the data. Load them with `uk_storms.load_calibrated_season_model("summer")`. They replace the illustrative presets (`uk_season_model`).
+
+**The convective/frontal split depends on the model choice.** The earlier fit, with exponential intensities and no skewness statistics (kept in `calibration/previous_exponential/`), attributed 83% of summer rain and 56% of winter rain to the convective type. The current fit attributes 37% and 28%: fewer, more intense convective storms, with frontal storms carrying the bulk of the rain. Both fits reproduce the variance, autocovariance and dry-proportion statistics, so a single gauge only weakly constrains the split. Treat it as a model property, not a measured climatology of storm types; radar or synoptic storm classification would be needed to pin it down.
 
 ### Uncertainty
 1. **Sampling uncertainty of the observed statistics.** A block bootstrap resamples whole season-years (100 resamples), which keeps the dependence within each season. The observed 90% bands are the grey areas in `calibration/fit_statistics.png`.
 2. **Parameter uncertainty.** The model is refitted to every bootstrap sample, from two starting points each. This gives the 90% parameter intervals and the interval on the convective/frontal share.
 3. **Natural (stochastic) variability.** For validation, 200 ensembles of 17–19 seasons are simulated. Each member uses a different bootstrap parameter set, so the bands combine parameter uncertainty and natural variability.
-4. **Structural uncertainty.** The one-type and two-type models are compared. The two-type fit is 16× (summer) and 45× (winter) better on the fitted statistics.
+4. **Structural uncertainty.** The one-type and two-type models are compared. The two-type fit is 31× (summer) and 37× (winter) better on the fitted statistics. The tail shape is a further structural choice: it is only weakly identified in summer and not identified in winter (see below).
 5. **Measurement uncertainty.** The tipping-bucket bias is modelled explicitly. Gauge under-catch, from wind and evaporation, is not corrected.
 
 ### Validation on data not used in fitting (seasonal maxima, `calibration/validation_extremes.png`)
 
-| | 1-h maxima | 6-h maxima | 24-h maxima |
+Each cell gives the share of observed seasonal maxima inside the simulated 90% band, then the median simulated ÷ observed maximum. Simulated series pass through the same virtual 0.2 mm tipping bucket as the gauge.
+
+| model | 1-h maxima | 6-h maxima | 24-h maxima |
 |---|---|---|---|
-| summer, two-type: observed inside 90% band / median sim÷obs | 6% / 0.76 | 76% / 0.91 | 88% / 0.79 |
-| winter, two-type | 89% / 0.90 | 68% / 1.09 | 68% / 1.18 |
-| summer, one-type | 6% / 0.72 | 35% / 0.89 | 41% / 0.83 |
-| winter, one-type | 16% / 0.83 | 100% / 0.95 | 100% / 1.02 |
+| summer, two-type (current) | 100% / 0.91 | 100% / 1.02 | 100% / 0.94 |
+| winter, two-type (current) | 100% / 1.00 | 100% / 0.97 | 100% / 1.05 |
+| summer, one-type (current) | 35% / 0.77 | 82% / 0.99 | 94% / 0.88 |
+| winter, one-type (current) | 16% / 0.83 | 100% / 1.00 | 100% / 1.04 |
+| summer, two-type (earlier: exponential, no skewness) | 6% / 0.76 | 76% / 0.91 | 88% / 0.79 |
+| winter, two-type (earlier: exponential, no skewness) | 89% / 0.90 | 68% / 1.09 | 68% / 1.18 |
 
-* **Summer hourly extremes are underestimated by about 25%.** Thunderstorm bursts are more intense than exponentially distributed cell intensities and 10-min-minimum cells can produce. This is a known weakness of NSRP models. Do not use the model for short-duration summer design rainfall without fixing it, for example with heavier-tailed cell intensities.
-* **Winter 6–24 h extremes are slightly over-predicted by the two-type model** (×1.1–1.2), but they remain within its wide parameter-uncertainty band.
+* **The current two-type model brackets every observed maximum at 1, 6 and 24 h in both seasons.** Medians are within 9% of observed. The largest bias is in summer 1-h maxima, which are about 9% low (ratio 0.91).
+* **The one-type model still fails at 1 h** (35% coverage in summer, 16% in winter). A single storm type cannot produce both the hourly bursts and the long wet spells.
+* **Fitting skewness fixed the earlier problems.** The earlier two-type fit underestimated summer 1-h maxima by about 25% (6% coverage) and over-predicted winter 6–24 h maxima by 9–18%.
+* **The bands are wide.** With 17–19 observed seasons per duration and parameter uncertainty included, 100% coverage indicates no detectable bias, not a precise fit. Use the median ratios to judge bias.
 
-### Update: heavier-tailed convective cells and skewness fitting
-The model's hourly tail was too light, so summer 1-h extremes came out about 25% too low. Two changes fix this:
-1. **Skewness fitted.** The skewness of 1-h and 24-h totals was added to the fitted statistics. Its model value comes from the third moment, derived with Campbell's theorem and checked by Monte Carlo in verification benchmark B14.
-2. **Weibull convective intensities.** The convective cell intensity can be Weibull-distributed with a fitted shape k, where k = 1 is the usual exponential and k < 1 gives a heavier tail.
-
-**Results:** for summer 1-h maxima, coverage by the 90% band rose from 6% to 100%, and the median simulated/observed ratio from 0.76 to 0.91. All other season and duration combinations also have 100% coverage.
-
-**What did the work (tested by holding k fixed and refitting):**
+### How the extremes were fixed: skewness and the Weibull shape
+Holding k fixed and refitting shows what each change contributed:
 * **Summer:** the skewness statistics account for most of the 1-h improvement; with k = 1 the 1-h coverage is already 100%. The fitted shape, k = 0.59 (90% CI 0.48–1.41), mainly improves the 6-h maxima, with coverage 88% against 76% at k = 1 in a point-estimate check. k is only weakly determined: its CI includes 1, and the change in the objective (0.018 to 0.014) is far below the sampling noise of the objective (median 0.18 under a season-year bootstrap).
-* **Winter: shape not identified, so exponential is used.** With k free, the winter objective keeps decreasing as k grows, all the way to k = 10, which is almost constant cell intensity. The skewness residuals stay at about 1% throughout, so k is only trading off against the other parameters, not fitting the tail. The whole gain from k = 1 to k = 1.5 is 0.0005, against sampling noise of 0.06, and the extremes validation is the same at both values. `calibrate.py` therefore applies a general rule: **if the fitted shape lands on a bound, the tail is not identified, and the season is refitted with exponential intensities (k = 1)**. This rule triggered for winter. The report records it in `shape_selection_note`.
+* **Winter: shape not identified, so exponential is used.** With k free, the winter objective keeps decreasing as k grows, all the way to k = 10, which is almost constant cell intensity. The skewness residuals stay at about 1% throughout, so k is only trading off against the other parameters, not fitting the tail. The whole gain from k = 1 to k = 1.5 is 0.0005, against sampling noise of 0.06, and the extremes validation is the same at both values. The bound rule above therefore switched winter to k = 1; `calibration_report.md` records this in `shape_selection_note`.
+* **Bounds that are still active:** frontal β = 0.01 h⁻¹ (storms ≤ about 4 days) and convective η = 6 h⁻¹ (cells ≥ 10 min) in both seasons. Both are deliberate.
 
-**Bounds that are still active:** two physically motivated bounds remain active in both seasons, frontal β = 0.01 /h (storms ≤ about 4 days) and convective η = 6 /h (cells ≥ 10 min, the limit of what 15-min data can resolve). Both are deliberate; see the parameter section above.
-
-The validation table above shows the earlier exponential-intensity results, kept in `calibration/previous_exponential/`; current results are in `calibration/`.
-
-### Data
-* **Gauge:** Cosford, Shropshire (EA gauge 435510), a lowland Midlands site. 15-min totals from a 0.2 mm tipping bucket, 1 Jan 2005 – 31 Dec 2024 (20 years, 701,280 values). Source: Environment Agency Hydrology API, Open Government Licence v3.
-* **Quality control (98.4% of values kept):** each step was checked against the daily 09:00–09:00 totals of three neighbouring gauges, Willey, Barnhurst and The Bratch (11–14 km away, correlation 0.92).
-  * Rejected an EA "Suspect" block, 13 Jul – 11 Sep 2018, that recorded 2.07× the neighbours' rain. This points to a gauge fault (over-recording). The Jan–Jul 2020 Suspect block agreed with the neighbours (ratio 0.91) and was kept.
-  * Rejected three dry runs during which the neighbours recorded 35–41 mm, a sign of a blocked funnel: Jul 2005 (20 d), Oct 2005 (10 d) and Oct 2020 (24 d).
-  * Genuine droughts, such as summer 2018, were kept.
-
-### What is fitted
-* **Seasons:** summer (May–Oct) and winter (Nov–Apr), the FEH/ReFH seasonal definition, each fitted separately.
-* **Statistics:** 19 per season. The mean, plus variance, lag-1 autocovariance and proportion dry at 0.25, 1, 3, 6, 12 and 24 h.
-* **Method:** generalised method of moments (J. Hydrol. 175, 1996). The objective is Σ(model/observed − 1)². The search uses two differential-evolution runs followed by least-squares polishing.
-* **Tipping-bucket correction:** a 0.2 mm bucket records drizzle as dry, which raises the observed dry proportion by +0.016 to +0.052. This is 2–9 times the sampling standard error. Model statistics are therefore compared as the gauge would record them. The bias is estimated by simulating the model through a virtual tipping bucket and is iterated to convergence.
-* **Structural benchmark:** a one-type NSRP (5 parameters) is fitted alongside the two-type model.
-* **Physical constraints (modelling assumptions):**
-  * Mean cell duration ≥ 10 min (η ≤ 6 h⁻¹). The data are at 15-min resolution, and unconstrained fits ran to unphysical 25-second cells.
-  * Cells of one storm spread over ≤ ~100 h (β ≥ 0.01 h⁻¹). Without this the frontal type became a weeks-long "wet season".
-  * The convective type has shorter cells, more intense cells and more compact storms than the frontal type.
-
-### Calibrated parameters (Cosford, two-type model; 90% bootstrap intervals in `calibration/calibration_report.md`)
-
-| | | λ storms h⁻¹ | 1/β cell spread (h) | μc cells/storm | 1/η cell duration | μx intensity (mm/h) | share of rain |
-|---|---|---:|---:|---:|---:|---:|---:|
-| summer | convective | 0.0201 | 4.5 | 6.3 | 10 min (at bound) | 3.36 | 83% (80–87%) |
-| summer | frontal | 0.00027 | 100 (at bound) | 6.4 | 2.4 h | 3.36 | 17% (13–20%) |
-| winter | convective | 0.0207 | 4.2 | 7.2 | 10 min (at bound) | 1.71 | 56% (50–69%) |
-| winter | frontal | 0.0031 | 47 | 5.1 | 2.4 h | 0.91 | 44% (31–50%) |
-
-Parameters marked *at bound* are set by the physical constraints, not by the data. In summer the frontal intensity equals the convective one because the ordering constraint (convective ≥ frontal) is binding. Load them with `uk_storms.load_calibrated_season_model("summer")`. They replace the illustrative presets (`uk_season_model`).
-
-### Uncertainty
-1. **Sampling uncertainty of the observed statistics.** A block bootstrap resamples whole season-years (100 resamples), which keeps the dependence within each season. The observed 90% bands are the grey areas in `calibration/fit_statistics.png`.
-2. **Parameter uncertainty.** The model is refitted to every bootstrap sample, from two starting points each. This gives the 90% parameter intervals and the interval on the convective/frontal share.
-3. **Natural (stochastic) variability.** For validation, 200 ensembles of 17–19 seasons are simulated. Each member uses a different bootstrap parameter set, so the bands combine parameter uncertainty and natural variability.
-4. **Structural uncertainty.** The one-type and two-type models are compared. The two-type fit is 16× (summer) and 45× (winter) better on the fitted statistics.
-5. **Measurement uncertainty.** The tipping-bucket bias is modelled explicitly. Gauge under-catch, from wind and evaporation, is not corrected.
-
-### Validation on data not used in fitting (seasonal maxima, `calibration/validation_extremes.png`)
-
-| | 1-h maxima | 6-h maxima | 24-h maxima |
-|---|---|---|---|
-| summer, two-type: observed inside 90% band / median sim÷obs | 6% / 0.76 | 76% / 0.91 | 88% / 0.79 |
-| winter, two-type | 89% / 0.90 | 68% / 1.09 | 68% / 1.18 |
-| summer, one-type | 6% / 0.72 | 35% / 0.89 | 41% / 0.83 |
-| winter, one-type | 16% / 0.83 | 100% / 0.95 | 100% / 1.02 |
-
-* **Summer hourly extremes are underestimated by about 25%.** Thunderstorm bursts are more intense than exponentially distributed cell intensities and 10-min-minimum cells can produce. This is a known weakness of NSRP models. Do not use the model for short-duration summer design rainfall without fixing it, for example with heavier-tailed cell intensities.
-* **Winter 6–24 h extremes are slightly over-predicted by the two-type model** (×1.1–1.2), but they remain within its wide parameter-uncertainty band.
-
-### Update: heavier-tailed convective cells (Weibull intensities)
-The model's hourly tail was too light, so summer 1-h extremes came out about 25% too low. To fix this, the convective cell intensity is now Weibull-distributed with a fitted shape k (k = 1 is exponential). Skewness at 1 h and 24 h was added to the fitted statistics so that k can be identified; the third moment comes from Campbell's theorem and is checked by Monte Carlo in verification benchmark B14. Results:
-* **Summer 1-h maxima:** coverage of the observed values by the 90% band rose from 6% to 100%, and the median simulated/observed ratio from 0.76 to 0.91.
-* **Summer 6-h and 24-h maxima:** both now have 100% coverage.
-* **Fitted shape:** summer k = 0.59 (90% CI 0.48–1.41), a heavier tail. Winter k sits at the upper bound of 1.5, a lighter tail.
-
-The validation table above shows the earlier exponential-intensity results, which are kept in `calibration/previous_exponential/`. Current results are in `calibration/`.
-
-### Data
-The gauge data are not included. They are public and free from the Environment Agency (Open Government Licence v3, no login); run `python fetch_ea_rainfall.py` to download them.
+### Gauge data availability
+The gauge data are not included in the repository. They are public and free from the Environment Agency (Open Government Licence v3, no login); run `python fetch_ea_rainfall.py` to download them.
 
 ### Scale and resolution
 * **Calibrated simulation:** point scale, meaning one gauge. Time is continuous, with output at any step. It is calibrated and validated at 15 min to 24 h, and the 15-min gauge interval is the finest resolution the data support. Seasonal parameters are stationary within each season.
