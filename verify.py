@@ -462,7 +462,7 @@ def b13_parameter_recovery():
     T_true = CAL.model_stats(truth2)
     T_est = CAL.model_stats(est2)
     check("B13", "two-type: fitted stats vs synthetic-sample stats (max rel)",
-          float(np.max(np.abs(T_est / S2 - 1))), 0.0, 0.05, note="(19 statistics)")
+          float(np.max(np.abs(T_est / S2 - 1))), 0.0, 0.05, note=f"({S2.size} statistics)")
     samp = np.abs(S2 / T_true - 1)
     print(f"      sampling error of the 200-season synthetic sample itself: max {samp.max():.1%} "
           f"({CAL.STAT_NAMES[int(np.argmax(samp))]})")

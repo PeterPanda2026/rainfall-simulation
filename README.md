@@ -125,7 +125,7 @@ The gauge data are not included. They are public and free from the Environment A
 * **Spatial fields** (`FrontalRainBand`, `ConvectiveCellField`, `MovingGaussianStorm`, demo grid 0.5 km over 100 × 60 km at 15-min steps) are **not calibrated**. A single gauge cannot constrain spatial correlation. That needs a gauge network or radar.
 * **Design storms** (FSR/FEH profiles, Chicago, etc.) use whatever block length is chosen. They are deterministic, so they carry no stochastic uncertainty.
 
-## Verification (136 / 136 checks pass)
+## Verification (151 / 151 checks pass)
 
 | | benchmark | reference | what is compared | result |
 |---|---|---|---|---|
@@ -142,6 +142,7 @@ The gauge data are not included. They are public and free from the Environment A
 | B11 | Frontal band and convective field | closed form | frontal total I0σ√(2π)/V at every grid point; single-cell volume I0·2πσ²·L; Poisson-field mean intensity rate·E[I0]·2πσ²·E[life] (60 realisations) | ≤ 1e-9; ≤ 1e-6; \|z\| = 0.7 |
 | B12 | Fast dry probability used in calibration | Water Resour. Res. 27(7) (1991) form | vs adaptive quadrature over 30 random parameter sets | ≤ 1e-7 |
 | B13 | Calibration parameter recovery | synthetic data, known parameters | fit 200 simulated seasons: one-type parameters recovered within 2%; two-type fit reproduces its statistics within 1.1% and the convective share within 0.06. Frontal parameters recover only within ~40%, so they are weakly identifiable, which the bootstrap intervals reflect | pass |
+| B14 | Third moment and Weibull cell intensities | Campbell's theorem; Monte Carlo | Campbell-theorem variance equals the closed form (≤ 2e-7); third central moment at 1, 6 and 24 h matches 1,500 simulated years for exponential, Weibull (k = 0.6) and long-storm cells (all \|z\| < 2.4); sample Weibull moments match the formulas | pass |
 
 Full numbers are in `verification_report.md`.
 
